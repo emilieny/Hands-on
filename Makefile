@@ -18,7 +18,11 @@ RTL_FILES = \
 	$(RTL_DIR)/minisoc_aes/minisoc_aes_inv_shift_rows.sv \
 	$(RTL_DIR)/minisoc_aes/minisoc_aes_inv_mix_columns.sv \
 	$(RTL_DIR)/minisoc_aes/minisoc_aes_key_exp.sv \
-	$(RTL_DIR)/minisoc_aes/minisoc_aes_dp.sv
+	$(RTL_DIR)/minisoc_aes/minisoc_aes_dp.sv \
+	$(RTL_DIR)/minisoc_aes/minisoc_aes_top.sv \
+	$(RTL_DIR)/minisoc_spi/minisoc_spi.sv \
+	$(RTL_DIR)/minisoc_pll/minisoc_pll_mock.sv \
+	$(RTL_DIR)/minisoc_mem/minisoc_memory.sv
 
 # ==========================================
 # Arquivos de testbench
@@ -28,6 +32,8 @@ TB_SEMANA03 = \
 	$(TB_DIR)/minisoc_aes/tb_semana03_round_transformations.sv \
 	$(TB_DIR)/minisoc_aes/tb_semana03_inverse_transformations.sv
 TB_SEMANA04 = $(TB_DIR)/minisoc_aes/tb_semana04_aes128.sv
+TB_SEMANA05 = $(TB_DIR)/minisoc_aes/tb_semana05_spi_pll.sv
+TB_SEMANA06 = $(TB_DIR)/minisoc_aes/tb_semana06_aes_engine.sv
 
 # ==========================================
 # Top dos testbenches
@@ -36,6 +42,8 @@ TOP_SEMANA02 = tb_semana02
 TOP_SEMANA03 = tb_semana03_round_transformations
 TOP_SEMANA03_INVERSE = tb_semana03_inverse_transformations
 TOP_SEMANA04 = tb_semana04_aes128
+TOP_SEMANA05 = tb_semana05_spi_pll
+TOP_SEMANA06 = tb_semana06_aes_engine
 
 # ==========================================
 # Flags
@@ -57,6 +65,8 @@ VCS_FLAGS = -full64 \
 	compile_semana03 run_semana03 wave_semana03 \
 	compile_semana03_inverse run_semana03_inverse wave_semana03_inverse \
 	compile_semana04 run_semana04 wave_semana04 \
+	compile_semana05 run_semana05 wave_semana05 \
+	compile_semana06 run_semana06 wave_semana06 \
 	clean_sim clean
 
 # ==========================================
@@ -67,7 +77,9 @@ syntax:
 		$(RTL_FILES) \
 		$(TB_SEMANA02) \
 		$(TB_SEMANA03) \
-		$(TB_SEMANA04)
+		$(TB_SEMANA04) \
+		$(TB_SEMANA05) \
+		$(TB_SEMANA06)
 
 # ==========================================
 # Semana 02 - S-box, SubBytes e ShiftRows
@@ -118,6 +130,30 @@ wave_semana04:
 	verdi -ssf waves_semana04_aes128.fsdb &
 
 # ==========================================
+# Semana 05 - SPI front-end e PLL mock
+# ==========================================
+compile_semana05: syntax
+	vcs $(VCS_FLAGS) -top $(TOP_SEMANA05) -o simv_semana05
+
+run_semana05: compile_semana05
+	./simv_semana05
+
+wave_semana05:
+	verdi -ssf waves_semana05_spi_pll.fsdb &
+
+# ==========================================
+# Semana 06 - Memoria e AES engine
+# ==========================================
+compile_semana06: syntax
+	vcs $(VCS_FLAGS) -top $(TOP_SEMANA06) -o simv_semana06
+
+run_semana06: compile_semana06
+	./simv_semana06
+
+wave_semana06:
+	verdi -ssf waves_semana06_aes_engine.fsdb &
+
+# ==========================================
 # Executar todas as semanas
 # ==========================================
 all: run
@@ -125,7 +161,9 @@ all: run
 run: run_semana02 \
 	 run_semana03 \
 	 run_semana03_inverse \
-	 run_semana04
+	 run_semana04 \
+	 run_semana05 \
+	 run_semana06
 
 # ==========================================
 # Limpeza da simulacao
