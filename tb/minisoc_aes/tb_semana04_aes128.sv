@@ -12,6 +12,12 @@ module tb_semana04_aes128;
     logic busy;
     logic done;
     int error_count = 0;
+    logic [1407:0] round_keys;
+
+    minisoc_aes_key_exp key_exp_check (
+        .key_in(key),
+        .round_keys(round_keys)
+    );
 
     always #5 clk = ~clk;
 
@@ -41,10 +47,22 @@ module tb_semana04_aes128;
             key = vector_key;
             data_in = plaintext;
             decrypt = 1'b0;
+            
+// Aciona start longe da borda ativa para evitar condição de corrida.
+            @(negedge clk);
             start = 1'b1;
-            @(posedge clk);
+            @(negedge clk);
             start = 1'b0;
-            wait (done);
+            repeat (20) begin
+                @(posedge clk);
+                #1;
+                if (done)
+                    break;
+            end
+            if (!done) begin
+                $error("[ERRO timeout] cifragem nao sinalizou done");
+                error_count++;
+            end
             if (data_out !== ciphertext) begin
                 $error("[ERRO cifragem] obtido %h; esperado %h", data_out, ciphertext);
                 error_count++;
@@ -52,10 +70,20 @@ module tb_semana04_aes128;
 
             data_in = ciphertext;
             decrypt = 1'b1;
+            @(negedge clk);
             start = 1'b1;
-            @(posedge clk);
+            @(negedge clk);
             start = 1'b0;
-            wait (done);
+            repeat (20) begin
+                @(posedge clk);
+                #1;
+                if (done)
+                    break;
+            end
+            if (!done) begin
+                $error("[ERRO timeout] decriptacao nao sinalizou done");
+                error_count++;
+            end
             if (data_out !== plaintext) begin
                 $error("[ERRO decriptacao] obtido %h; esperado %h", data_out, plaintext);
                 error_count++;
@@ -71,6 +99,13 @@ module tb_semana04_aes128;
         data_in = 128'h0;
         repeat (2) @(posedge clk);
         reset = 1'b0;
+
+        key = 128'h000102030405060708090a0b0c0d0e0f;
+        #1;
+        if (round_keys[1407:1280] !== 128'h000102030405060708090a0b0c0d0e0f)
+            $error("[ERRO K0] obtido %h", round_keys[1407:1280]);
+        if (round_keys[1279:1152] !== 128'hd6aa74fdd2af72fadaa678f1d6ab76fe)
+            $error("[ERRO K1] obtido %h", round_keys[1279:1152]);
 
         run_vector(
             128'h000102030405060708090a0b0c0d0e0f,
