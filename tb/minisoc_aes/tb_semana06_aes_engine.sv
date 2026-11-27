@@ -27,15 +27,9 @@ module tb_semana06_aes_engine;
     logic [8:0] blocks_done;
     int error_count = 0;
     logic [127:0] observed_block;
-    logic ref_start = 1'b0;
-    logic ref_decrypt = 1'b0;
-    logic [127:0] ref_key = 128'b0;
-    logic [127:0] ref_data_in = 128'b0;
-    logic [127:0] ref_data_out;
-    logic ref_busy;
-    logic ref_done;
     logic [127:0] source_blocks [0:255];
     logic [127:0] expected_ciphertext [0:255];
+    logic [255:0] software_vectors [0:767];
 
     always #0.25 sys_clk = ~sys_clk;
     always #2.5 mem_clk = ~mem_clk;
@@ -74,21 +68,13 @@ module tb_semana06_aes_engine;
         .mem_o_data(aes_data_out)
     );
 
-    minisoc_aes_dp reference_dp (
-        .clk(sys_clk),
-        .reset(!rst_n),
-        .start(ref_start),
-        .decrypt(ref_decrypt),
-        .key(ref_key),
-        .data_in(ref_data_in),
-        .data_out(ref_data_out),
-        .busy(ref_busy),
-        .done(ref_done)
-    );
-
     initial begin
         $fsdbDumpfile("waves_semana06_aes_engine.fsdb");
         $fsdbDumpvars(0, tb_semana06_aes_engine);
+        $readmemh(
+            "tb/minisoc_aes/semana06_vectors.hex",
+            software_vectors
+        );
     end
 
     task automatic write_block(input integer block_number, input logic [127:0] value);
@@ -188,86 +174,20 @@ module tb_semana06_aes_engine;
         end
     endtask
 
-    task automatic reference_aes(
-        input logic [127:0] key,
-        input logic [127:0] data,
-        input logic decrypt,
-        output logic [127:0] result
-    );
-        int timeout_cycles;
-        begin
-            ref_key = key;
-            ref_data_in = data;
-            ref_decrypt = decrypt;
-            @(negedge sys_clk);
-            ref_start = 1'b1;
-            @(negedge sys_clk);
-            ref_start = 1'b0;
-            timeout_cycles = 0;
-            while (!ref_done && timeout_cycles < 20) begin
-                @(posedge sys_clk);
-                #0.1;
-                timeout_cycles++;
-            end
-            if (!ref_done) begin
-                $error("[ERRO timeout] datapath de referencia nao terminou");
-                error_count++;
-            end
-            result = ref_data_out;
-        end
-    endtask
-
     task automatic run_mode_count(
         input logic [2:0] mode,
+        input integer software_mode_index,
         input integer num_blocks,
         input logic [127:0] key,
         input logic [127:0] iv,
         input logic [63:0] initial_counter
     );
-        logic [127:0] chain;
-        logic [127:0] aes_result;
-        logic [63:0] counter_value;
         begin
             for (int block_number = 0; block_number < num_blocks; block_number++) begin
-                if (mode == 3'b001 && block_number == 0)
-                    source_blocks[block_number] = 128'h6bc1bee22e409f96e93d7e117393172a;
-                else if (mode == 3'b001 && block_number == 1)
-                    source_blocks[block_number] = 128'hae2d8a571e03ac9c9eb76fac45af8e51;
-                else if (block_number == 0)
-                    source_blocks[block_number] = 128'h00112233445566778899aabbccddeeff;
-                else
-                    source_blocks[block_number] =
-                        128'h00112233445566778899aabbccddeeff ^
-                        {120'b0, block_number[7:0]};
-            end
-
-            chain = iv;
-            counter_value = initial_counter;
-            for (int block_number = 0; block_number < num_blocks; block_number++) begin
-                case (mode)
-                    3'b000: begin
-                        reference_aes(key, source_blocks[block_number], 1'b0, aes_result);
-                        expected_ciphertext[block_number] = aes_result;
-                    end
-                    3'b001: begin
-                        reference_aes(
-                            key, source_blocks[block_number] ^ chain, 1'b0, aes_result
-                        );
-                        expected_ciphertext[block_number] = aes_result;
-                        chain = aes_result;
-                    end
-                    3'b101: begin
-                        reference_aes(
-                            key, iv ^ {64'b0, counter_value}, 1'b0, aes_result
-                        );
-                        expected_ciphertext[block_number] =
-                            source_blocks[block_number] ^ aes_result;
-                        counter_value = counter_value + 1'b1;
-                    end
-                    default: begin
-                        expected_ciphertext[block_number] = 128'b0;
-                    end
-                endcase
+                source_blocks[block_number] =
+                    software_vectors[software_mode_index * 256 + block_number][255:128];
+                expected_ciphertext[block_number] =
+                    software_vectors[software_mode_index * 256 + block_number][127:0];
             end
 
             for (int block_number = 0; block_number < num_blocks; block_number++)
@@ -309,36 +229,39 @@ module tb_semana06_aes_engine;
         rst_n = 1'b1;
 
         run_mode_count(
-            3'b000, 1, 128'h000102030405060708090a0b0c0d0e0f, 128'b0, 64'b0
+            3'b000, 0, 1,
+            128'h000102030405060708090a0b0c0d0e0f, 128'b0, 64'b0
         );
         run_mode_count(
-            3'b000, 2, 128'h000102030405060708090a0b0c0d0e0f, 128'b0, 64'b0
+            3'b000, 0, 2,
+            128'h000102030405060708090a0b0c0d0e0f, 128'b0, 64'b0
         );
         run_mode_count(
-            3'b000, 256, 128'h000102030405060708090a0b0c0d0e0f, 128'b0, 64'b0
+            3'b000, 0, 256,
+            128'h000102030405060708090a0b0c0d0e0f, 128'b0, 64'b0
         );
         run_mode_count(
-            3'b001, 1, 128'h2b7e151628aed2a6abf7158809cf4f3c,
+            3'b001, 1, 1, 128'h2b7e151628aed2a6abf7158809cf4f3c,
             128'h000102030405060708090a0b0c0d0e0f, 64'b0
         );
         run_mode_count(
-            3'b001, 2, 128'h2b7e151628aed2a6abf7158809cf4f3c,
+            3'b001, 1, 2, 128'h2b7e151628aed2a6abf7158809cf4f3c,
             128'h000102030405060708090a0b0c0d0e0f, 64'b0
         );
         run_mode_count(
-            3'b001, 256, 128'h2b7e151628aed2a6abf7158809cf4f3c,
+            3'b001, 1, 256, 128'h2b7e151628aed2a6abf7158809cf4f3c,
             128'h000102030405060708090a0b0c0d0e0f, 64'b0
         );
         run_mode_count(
-            3'b101, 1, 128'h000102030405060708090a0b0c0d0e0f,
+            3'b101, 2, 1, 128'h000102030405060708090a0b0c0d0e0f,
             128'h00112233445566778899aabbccddeeff, 64'b0
         );
         run_mode_count(
-            3'b101, 2, 128'h000102030405060708090a0b0c0d0e0f,
+            3'b101, 2, 2, 128'h000102030405060708090a0b0c0d0e0f,
             128'h00112233445566778899aabbccddeeff, 64'b0
         );
         run_mode_count(
-            3'b101, 256, 128'h000102030405060708090a0b0c0d0e0f,
+            3'b101, 2, 256, 128'h000102030405060708090a0b0c0d0e0f,
             128'h00112233445566778899aabbccddeeff, 64'b0
         );
 

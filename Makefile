@@ -3,6 +3,8 @@
 # ==========================================
 RTL_DIR = rtl
 TB_DIR  = tb
+PYTHON ?= python3
+SEMANA06_VECTORS = $(TB_DIR)/minisoc_aes/semana06_vectors.hex
 
 # ==========================================
 # Arquivos RTL
@@ -66,7 +68,7 @@ VCS_FLAGS = -full64 \
 	compile_semana03_inverse run_semana03_inverse wave_semana03_inverse \
 	compile_semana04 run_semana04 wave_semana04 \
 	compile_semana05 run_semana05 wave_semana05 \
-	compile_semana06 run_semana06 wave_semana06 \
+	generate_semana06_vectors compile_semana06 run_semana06 wave_semana06 \
 	clean_sim clean
 
 # ==========================================
@@ -144,7 +146,10 @@ wave_semana05:
 # ==========================================
 # Semana 06 - Memoria e AES engine
 # ==========================================
-compile_semana06: syntax
+generate_semana06_vectors:
+	$(PYTHON) $(TB_DIR)/minisoc_aes/semana06_reference.py $(SEMANA06_VECTORS)
+
+compile_semana06: syntax generate_semana06_vectors
 	vcs $(VCS_FLAGS) -top $(TOP_SEMANA06) -o simv_semana06
 
 run_semana06: compile_semana06
@@ -180,7 +185,8 @@ clean_sim:
 		DVEfiles \
 		.vlogan* \
 		*.fsdb \
-		*.log
+		*.log \
+		$(SEMANA06_VECTORS)
 
 # ==========================================
 # Limpeza total
