@@ -190,7 +190,7 @@ module minisoc_spi (
                             end
                             default: begin
                             end
-                        end
+                        endcase
                     end else if (frame_spi[38:33] != NOP_ADDR) begin
                         read_data_hold_clk <= read_register(frame_spi[38:33]);
                         read_response_toggle_clk <= ~read_response_toggle_clk;

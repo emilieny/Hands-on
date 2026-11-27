@@ -186,7 +186,10 @@ clean_sim:
 		.vlogan* \
 		*.fsdb \
 		*.log \
-		$(SEMANA06_VECTORS)
+		*.lib++ \
+		VerdiLog \
+		$(SEMANA06_VECTORS) 
+		
 
 # ==========================================
 # Limpeza total
