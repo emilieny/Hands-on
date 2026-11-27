@@ -31,6 +31,17 @@ module tb_semana06_aes_engine;
     logic [127:0] expected_ciphertext [0:255];
     logic [255:0] software_vectors [0:767];
 
+    function automatic string mode_name(input logic [2:0] mode);
+        begin
+            case (mode)
+                3'b000: mode_name = "ECB";
+                3'b001: mode_name = "CBC";
+                3'b101: mode_name = "CTR";
+                default: mode_name = "UNKNOWN";
+            endcase
+        end
+    endfunction
+
     always #0.25 sys_clk = ~sys_clk;
     always #2.5 mem_clk = ~mem_clk;
 
@@ -182,7 +193,9 @@ module tb_semana06_aes_engine;
         input logic [127:0] iv,
         input logic [63:0] initial_counter
     );
+        integer errors_before;
         begin
+            errors_before = error_count;
             for (int block_number = 0; block_number < num_blocks; block_number++) begin
                 source_blocks[block_number] =
                     software_vectors[software_mode_index * 256 + block_number][255:128];
@@ -219,11 +232,25 @@ module tb_semana06_aes_engine;
                 end
             end
 
-            $display("PASS mode=%0d blocks=%0d encrypt/decrypt", mode, num_blocks);
+            if (error_count == errors_before)
+                $display(
+                    "[PASS] Mode %-3s | %3d block(s) | encrypt + decrypt",
+                    mode_name(mode), num_blocks
+                );
+            else
+                $display(
+                    "[FAIL] Mode %-3s | %3d block(s) | %0d erro(s)",
+                    mode_name(mode), num_blocks, error_count - errors_before
+                );
         end
     endtask
 
     initial begin
+        $display("");
+        $display("============================================================");
+        $display(" SEMANA 06 | Memoria compartilhada e AES engine");
+        $display(" Referencia independente: modelo AES-128 em Python");
+        $display("============================================================");
         rst_n = 1'b0;
         repeat (4) @(posedge sys_clk);
         rst_n = 1'b1;
@@ -270,12 +297,16 @@ module tb_semana06_aes_engine;
         if (!error || blocks_done != 0) begin
             $error("[ERRO invalid config] error=%b blocks_done=%0d", error, blocks_done);
             error_count++;
-        end
+            $display("[FAIL] Configuracao invalida: ERROR/status de blocos incorreto");
+        end else
+            $display("[PASS] Configuracao invalida rejeitada corretamente");
 
+        $display("------------------------------------------------------------");
         if (error_count == 0)
-            $display("STATUS FINAL: PASS - memoria e AES engine passaram.");
+            $display("RESULTADO FINAL: PASS | 0 erros | Semana 06 concluida");
         else
-            $display("STATUS FINAL: FAIL - %0d erro(s) encontrado(s).", error_count);
+            $display("RESULTADO FINAL: FAIL | %0d erro(s)", error_count);
+        $display("============================================================");
         $finish;
     end
 

@@ -128,13 +128,33 @@ module tb_semana05_spi_pll;
         end
     endtask
 
+    task automatic report_group(
+        input string group_name,
+        input integer errors_before
+    );
+        begin
+            if (error_count == errors_before)
+                $display("[PASS] %s", group_name);
+            else
+                $display("[FAIL] %s - %0d erro(s)",
+                         group_name, error_count - errors_before);
+        end
+    endtask
+
     initial begin
         logic [31:0] read_value;
+        integer errors_before;
+        $display("");
+        $display("============================================================");
+        $display(" SEMANA 05 | SPI, banco de registradores e PLL mock");
+        $display("============================================================");
+
         rst_n = 1'b0;
         repeat (4) @(posedge clk);
         rst_n = 1'b1;
         repeat (4) @(posedge clk);
 
+        errors_before = error_count;
         write_reg(6'h00, 32'h0123_4567);
         write_reg(6'h01, 32'h89ab_cdef);
         write_reg(6'h02, 32'hfedc_ba98);
@@ -143,7 +163,9 @@ module tb_semana05_spi_pll;
         check_register(6'h01, 32'h89ab_cdef, "KEY1");
         check_register(6'h02, 32'hfedc_ba98, "KEY2");
         check_register(6'h03, 32'h7654_3210, "KEY3");
+        report_group("KEY0-KEY3: escrita e leitura SPI", errors_before);
 
+        errors_before = error_count;
         write_reg(6'h04, 32'h1111_2222);
         write_reg(6'h05, 32'h3333_4444);
         write_reg(6'h06, 32'h5555_6666);
@@ -152,7 +174,9 @@ module tb_semana05_spi_pll;
         check_register(6'h05, 32'h3333_4444, "IV1");
         check_register(6'h06, 32'h5555_6666, "IV2");
         check_register(6'h07, 32'h7777_8888, "IV3");
+        report_group("IV0-IV3: escrita e leitura SPI", errors_before);
 
+        errors_before = error_count;
         write_reg(6'h08, 32'h0123_4567);
         write_reg(6'h09, 32'h89ab_cdef);
         write_reg(6'h0a, 32'h0000_0010);
@@ -170,15 +194,21 @@ module tb_semana05_spi_pll;
                    aes_decrypt, aes_mode, start_pulse_count);
             error_count++;
         end
+        report_group("Registradores de configuracao: escrita/leitura",
+                     errors_before);
 
+        errors_before = error_count;
         write_reg(6'h0c, 32'hffff_ffff);
         check_register(6'h0c, 32'h0000_0095, "AES_STATUS_RO");
         write_reg(6'h0d, 32'hffff_ffff);
         check_register(6'h0d, 32'h0001_0000, "VERSION_RO");
         write_reg(6'h0f, 32'hffff_ffff);
         check_register(6'h0f, 32'h0000_0001, "SYSTEM_STATUS_RO");
+        report_group("Registradores RO: escrita nao altera o valor",
+                     errors_before);
 
         for (int div = 0; div < 4; div++) begin
+            errors_before = error_count;
             write_reg(6'h0e, {28'b0, div[1:0], 1'b1, 1'b0});
             repeat (32) @(posedge clk);
             if (!pll_locked || sys_clk !== 1'b1 && sys_clk !== 1'b0) begin
@@ -195,12 +225,16 @@ module tb_semana05_spi_pll;
                 $error("[ERRO PLL disable] divisor %0d nao bloqueou", div);
                 error_count++;
             end
+            report_group($sformatf("PLL divisor /%0d: lock/status/disable",
+                                   1 << div), errors_before);
         end
 
+        $display("------------------------------------------------------------");
         if (error_count == 0)
-            $display("STATUS FINAL: PASS - SPI, registradores e PLL passaram.");
+            $display("RESULTADO FINAL: PASS | 0 erros | Semana 05 concluida");
         else
-            $display("STATUS FINAL: FAIL - %0d erro(s) encontrado(s).", error_count);
+            $display("RESULTADO FINAL: FAIL | %0d erro(s)", error_count);
+        $display("============================================================");
         $finish;
     end
 
