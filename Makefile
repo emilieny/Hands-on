@@ -24,7 +24,8 @@ RTL_FILES = \
 	$(RTL_DIR)/minisoc_aes/minisoc_aes_top.sv \
 	$(RTL_DIR)/minisoc_spi/minisoc_spi.sv \
 	$(RTL_DIR)/minisoc_pll/minisoc_pll_mock.sv \
-	$(RTL_DIR)/minisoc_mem/minisoc_memory.sv
+	$(RTL_DIR)/minisoc_mem/minisoc_memory.sv \
+	$(RTL_DIR)/minisoc_top.sv
 
 # ==========================================
 # Arquivos de testbench
@@ -36,6 +37,7 @@ TB_SEMANA03 = \
 TB_SEMANA04 = $(TB_DIR)/minisoc_aes/tb_semana04_aes128.sv
 TB_SEMANA05 = $(TB_DIR)/minisoc_aes/tb_semana05_spi_pll.sv
 TB_SEMANA06 = $(TB_DIR)/minisoc_aes/tb_semana06_aes_engine.sv
+TB_SEMANA07 = $(TB_DIR)/minisoc_aes/tb_semana07_top.sv
 
 # ==========================================
 # Top dos testbenches
@@ -46,6 +48,7 @@ TOP_SEMANA03_INVERSE = tb_semana03_inverse_transformations
 TOP_SEMANA04 = tb_semana04_aes128
 TOP_SEMANA05 = tb_semana05_spi_pll
 TOP_SEMANA06 = tb_semana06_aes_engine
+TOP_SEMANA07 = tb_semana07_top
 
 # ==========================================
 # Flags
@@ -69,6 +72,7 @@ VCS_FLAGS = -full64 \
 	compile_semana04 run_semana04 wave_semana04 \
 	compile_semana05 run_semana05 wave_semana05 \
 	generate_semana06_vectors compile_semana06 run_semana06 wave_semana06 \
+	compile_semana07 run_semana07 wave_semana07 \
 	clean_sim clean
 
 # ==========================================
@@ -81,7 +85,8 @@ syntax:
 		$(TB_SEMANA03) \
 		$(TB_SEMANA04) \
 		$(TB_SEMANA05) \
-		$(TB_SEMANA06)
+		$(TB_SEMANA06) \
+		$(TB_SEMANA07)
 
 # ==========================================
 # Semana 02 - S-box, SubBytes e ShiftRows
@@ -159,6 +164,18 @@ wave_semana06:
 	verdi -ssf waves_semana06_aes_engine.fsdb &
 
 # ==========================================
+# Semana 07 - Integracao top-level
+# ==========================================
+compile_semana07: syntax
+	vcs $(VCS_FLAGS) -top $(TOP_SEMANA07) -o simv_semana07
+
+run_semana07: compile_semana07
+	./simv_semana07
+
+wave_semana07:
+	verdi -ssf waves_semana07_top.fsdb &
+
+# ==========================================
 # Executar todas as semanas
 # ==========================================
 all: run
@@ -168,7 +185,8 @@ run: run_semana02 \
 	 run_semana03_inverse \
 	 run_semana04 \
 	 run_semana05 \
-	 run_semana06
+	 run_semana06 \
+	 run_semana07
 
 # ==========================================
 # Limpeza da simulacao

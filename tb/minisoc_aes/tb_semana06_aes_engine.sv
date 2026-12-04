@@ -46,6 +46,7 @@ module tb_semana06_aes_engine;
     always #2.5 mem_clk = ~mem_clk;
 
     minisoc_memory memory_dut (
+        .control_rst_n(rst_n),
         .mem_clk(mem_clk),
         .mem_i_addr(ext_addr),
         .mem_i_data(ext_data_in),
@@ -53,6 +54,7 @@ module tb_semana06_aes_engine;
         .mem_o_data(ext_data_out),
         .mem_sel_aes(mem_sel_aes),
         .aes_mem_clk(sys_clk),
+        .aes_clk_valid(1'b1),
         .aes_mem_i_addr(aes_addr),
         .aes_mem_i_data(aes_data_in),
         .aes_mem_i_wr_en(aes_wr_en),

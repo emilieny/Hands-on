@@ -19,8 +19,9 @@
 
 ## 2. Premissas de implementação
 
-O Block Guide não fixa o código numérico do registrador `VERSION`; foi
-escolhido `32'h0001_0000` para identificar a versão 1.0.0 do front-end.
+O registrador `VERSION` está no endereço `0x0D` (`6'h0D`). O Block Guide não
+fixa o valor de leitura desse registrador; foi escolhido `32'h0001_0000` como
+identificador da versão 1.0.0 do front-end.
 O atraso do PLL é pseudoaleatório, determinístico após reset, entre 4 e 11
 ciclos de referência. Essas escolhas são detalhes do modelo RTL.
 
