@@ -162,7 +162,9 @@ module minisoc_top (
     // Assert reset immediately on global reset or PLL unlock; release it after
     // two active system-clock edges for deterministic initialization.
     always_ff @(posedge sys_clk or negedge rst_n or negedge pll_locked) begin
-        if (!rst_n || !pll_locked)
+        if (rst_n == 1'b0)
+            sys_reset_release <= 2'b00;
+        else if (pll_locked == 1'b0)
             sys_reset_release <= 2'b00;
         else
             sys_reset_release <= {sys_reset_release[0], 1'b1};
@@ -170,7 +172,25 @@ module minisoc_top (
 
     // The configuration bundle remains stable until its request is acknowledged.
     always_ff @(posedge clk or negedge rst_n or negedge pll_locked) begin
-        if (!rst_n || !pll_locked) begin
+        if (rst_n == 1'b0) begin
+            command_key_clk <= 128'b0;
+            command_iv_clk <= 128'b0;
+            command_counter_clk <= 64'b0;
+            command_num_blocks_clk <= 32'b0;
+            command_decrypt_clk <= 1'b0;
+            command_mode_clk <= 3'b0;
+            command_toggle_clk <= 1'b0;
+            command_ack_sync_1 <= 1'b0;
+            command_ack_sync_2 <= 1'b0;
+            aes_busy_sync_1 <= 1'b0;
+            aes_busy_sync_2 <= 1'b0;
+            aes_done_sync_1 <= 1'b0;
+            aes_done_sync_2 <= 1'b0;
+            aes_error_sync_1 <= 1'b0;
+            aes_error_sync_2 <= 1'b0;
+            aes_blocks_done_gray_sync_1 <= 9'b0;
+            aes_blocks_done_gray_sync_2 <= 9'b0;
+        end else if (pll_locked == 1'b0) begin
             command_key_clk <= 128'b0;
             command_iv_clk <= 128'b0;
             command_counter_clk <= 64'b0;

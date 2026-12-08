@@ -36,7 +36,9 @@ module minisoc_memory (
 
     always_ff @(negedge aes_mem_clk or negedge control_rst_n or
                 negedge aes_clk_valid) begin
-        if (!control_rst_n || !aes_clk_valid)
+        if (control_rst_n == 1'b0)
+            aes_clk_enable <= 1'b0;
+        else if (aes_clk_valid == 1'b0)
             aes_clk_enable <= 1'b0;
         else
             aes_clk_enable <= mem_sel_aes && !ext_clk_enable;

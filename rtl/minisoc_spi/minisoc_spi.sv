@@ -219,12 +219,16 @@ module minisoc_spi (
 
     // In Mode 0, update MISO on falling edges; read data occupies frame bits 31:0.
     always_ff @(negedge spi_sclk or posedge spi_cs_n or negedge rst_n) begin
-        if (!rst_n || spi_cs_n)
+        if (rst_n == 1'b0)
             spi_miso <= 1'b0;
-        else if (return_phase_spi && bit_count >= 6'd8)
-            spi_miso <= read_data_spi[39-bit_count];
-        else
+        else if (spi_cs_n == 1'b1)
             spi_miso <= 1'b0;
+        else begin
+            if (return_phase_spi && bit_count >= 6'd8)
+                spi_miso <= read_data_spi[39-bit_count];
+            else
+                spi_miso <= 1'b0;
+        end
     end
 
 endmodule
