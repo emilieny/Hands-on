@@ -6,27 +6,29 @@
 # clk: 2 GHz reference (0.5 ns period).
 create_clock -name clk -period 0.5 [get_ports clk]
 
-# PLL mock output supports selectable /1, /2, /4, and /8 modes.
-# Model every supported mode on the PLL output so each case can be reviewed.
-create_generated_clock -name sys_clk_div1 \
-    -source [get_ports clk] -divide_by 1 [get_pins pll/sys_clk]
-create_generated_clock -add -name sys_clk_div2 \
-    -source [get_ports clk] -divide_by 2 [get_pins pll/sys_clk]
-create_generated_clock -add -name sys_clk_div4 \
-    -source [get_ports clk] -divide_by 4 [get_pins pll/sys_clk]
-create_generated_clock -add -name sys_clk_div8 \
-    -source [get_ports clk] -divide_by 8 [get_pins pll/sys_clk]
+# Analyze one PLL operating mode per synthesis run. Override the default with
+# MINISOC_SYS_CLK_DIVIDE=2, 4, or 8 to create another timing scenario.
+if {![info exists ::env(MINISOC_SYS_CLK_DIVIDE)]} {
+    set pll_divide 1
+} else {
+    set pll_divide $::env(MINISOC_SYS_CLK_DIVIDE)
+}
+if {[lsearch -exact {1 2 4 8} $pll_divide] < 0} {
+    error "MINISOC_SYS_CLK_DIVIDE must be one of 1, 2, 4, or 8."
+}
+create_generated_clock -name sys_clk \
+    -source [get_ports clk] -divide_by $pll_divide [get_pins pll/sys_clk]
 
 # Maximum interface rates from Block Guide v1.0.0.
 create_clock -name spi_sclk -period 40.0 [get_ports spi_sclk]
 create_clock -name mem_clk -period 5.0 [get_ports mem_clk]
 
-# SPI and MEMORY DATA clocks are independent of clk/sys_clk. clk and the
-# selectable PLL output clocks remain in the same related-clock group.
+# SPI and MEMORY DATA clocks are independent of clk/sys_clk. The selected
+# generated clock remains related to clk.
 # These broad groups cut inter-group timing paths; review against the final
 # synchronizer and memory-mux implementation before sign-off.
 set_clock_groups -asynchronous \
-    -group [get_clocks {clk sys_clk_div1 sys_clk_div2 sys_clk_div4 sys_clk_div8}] \
+    -group [get_clocks {clk sys_clk}] \
     -group [get_clocks spi_sclk] \
     -group [get_clocks mem_clk]
 

@@ -6,6 +6,7 @@ TB_DIR  = tb
 PYTHON ?= python3
 SEMANA06_VECTORS = $(TB_DIR)/minisoc_aes/semana06_vectors.hex
 MINISOC_TARGET_LIBRARY ?= /home/emilieny.silva/projetos/Hands-on/libs/saed32rvt_tt1p05v25c.db
+MINISOC_SYS_CLK_DIVIDE ?= 1
 
 # ==========================================
 # Arquivos RTL
@@ -181,7 +182,9 @@ wave_semana07:
 # Semana 08 - Sintese inicial (provisoria)
 # ==========================================
 synth:
-	MINISOC_TARGET_LIBRARY="$(MINISOC_TARGET_LIBRARY)" dc_shell -f synth/synth.tcl
+	MINISOC_TARGET_LIBRARY="$(MINISOC_TARGET_LIBRARY)" \
+	MINISOC_SYS_CLK_DIVIDE="$(MINISOC_SYS_CLK_DIVIDE)" \
+	dc_shell -f synth/synth.tcl
 
 # ==========================================
 # Executar todas as semanas

@@ -76,14 +76,29 @@ set pll_design [get_designs minisoc_pll_mock]
 if {[sizeof_collection $pll_design] != 1} {
     error "Esperado exatamente um design minisoc_pll_mock apos elaboracao."
 }
-set_black_box $pll_design
+if {[catch {
+    set_attribute $pll_design is_black_box true
+} black_box_error]} {
+    puts stderr "ERRO: nao foi possivel marcar minisoc_pll_mock como black box: $black_box_error"
+    exit 1
+}
+set pll_is_black_box [get_attribute $pll_design is_black_box]
+if {![string is boolean -strict $pll_is_black_box] || !$pll_is_black_box} {
+    puts stderr "ERRO: Design Compiler nao confirmou minisoc_pll_mock como black box."
+    exit 1
+}
 link
 
 # ------------------------------------------------------------
 # Constraints
 # ------------------------------------------------------------
 
-read_sdc [file join $script_dir minisoc_provisional.sdc]
+if {[catch {
+    read_sdc [file join $script_dir minisoc_provisional.sdc]
+} sdc_error]} {
+    puts stderr "ERRO: falha ao ler o SDC: $sdc_error"
+    exit 1
+}
 
 # ------------------------------------------------------------
 # Verificacao do design
@@ -117,10 +132,20 @@ puts "\n=================================================="
 puts "INICIANDO SINTESE"
 puts "=================================================="
 
-set_svf [file join $report_dir default.svf]
+if {[catch {
+    set_svf [file join $report_dir default.svf]
+} svf_error]} {
+    puts stderr "ERRO: nao foi possivel configurar o arquivo SVF: $svf_error"
+    exit 1
+}
 
 # No area target was provided; do not impose an arbitrary set_max_area value.
-compile_ultra -no_autoungroup
+if {[catch {
+    compile_ultra -no_autoungroup
+} synthesis_error]} {
+    puts stderr "ERRO: compile_ultra falhou: $synthesis_error"
+    exit 1
+}
 
 # ------------------------------------------------------------
 # Relatorios pos-sintese
@@ -160,6 +185,6 @@ puts "SINTESE CONCLUIDA"
 puts "=================================================="
 puts "Relatorios: $report_dir"
 puts "Netlist: [file join $script_dir minisoc_top_netlist.v]"
-puts "PLL e black box; memoria sintetizada do RTL."
+puts "PLL marcada como black box; memoria sintetizada do RTL."
 puts "Power usa estimativa vectorless; constraints sao provisionais."
 puts "=================================================="
