@@ -5,6 +5,7 @@ RTL_DIR = rtl
 TB_DIR  = tb
 PYTHON ?= python3
 SEMANA06_VECTORS = $(TB_DIR)/minisoc_aes/semana06_vectors.hex
+MINISOC_TARGET_LIBRARY ?= /home/emilieny.silva/projetos/Hands-on/libs/saed32rvt_tt1p05v25c.db
 
 # ==========================================
 # Arquivos RTL
@@ -73,6 +74,7 @@ VCS_FLAGS = -full64 \
 	compile_semana05 run_semana05 wave_semana05 \
 	generate_semana06_vectors compile_semana06 run_semana06 wave_semana06 \
 	compile_semana07 run_semana07 wave_semana07 \
+	synth \
 	clean_sim clean
 
 # ==========================================
@@ -174,6 +176,12 @@ run_semana07: compile_semana07
 
 wave_semana07:
 	verdi -ssf waves_semana07_top.fsdb &
+
+# ==========================================
+# Semana 08 - Sintese inicial (provisoria)
+# ==========================================
+synth:
+	MINISOC_TARGET_LIBRARY="$(MINISOC_TARGET_LIBRARY)" dc_shell -f synth/synth.tcl
 
 # ==========================================
 # Executar todas as semanas
