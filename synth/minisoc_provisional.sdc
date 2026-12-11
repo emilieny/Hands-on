@@ -32,6 +32,12 @@ set_clock_groups -asynchronous \
     -group [get_clocks spi_sclk] \
     -group [get_clocks mem_clk]
 
+# Both clocks can toggle in real time, but the memory clock mux grants
+# ownership to only one side at a time.
+set_clock_groups -logically_exclusive \
+    -group [get_clocks sys_clk] \
+    -group [get_clocks mem_clk]
+
 # I/O delays, clock uncertainty, input transition, and output load were not
 # specified. Zero I/O delays are provisional placeholders only, not sign-off
 # assumptions; replace them with interface timing supplied by the instructor.

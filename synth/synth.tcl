@@ -42,6 +42,7 @@ define_design_lib WORK -path $work_dir
 # ------------------------------------------------------------
 
 set rtl_dir [file join $repo_root rtl]
+set pll_stub_file [file join $script_dir minisoc_pll_mock_blackbox.sv]
 set rtl_files [list \
     [file join $rtl_dir minisoc_aes minisoc_aes_sbox.sv] \
     [file join $rtl_dir minisoc_aes minisoc_aes_sub_bytes.sv] \
@@ -56,7 +57,7 @@ set rtl_files [list \
     [file join $rtl_dir minisoc_aes minisoc_aes_dp.sv] \
     [file join $rtl_dir minisoc_aes minisoc_aes_top.sv] \
     [file join $rtl_dir minisoc_spi minisoc_spi.sv] \
-    [file join $rtl_dir minisoc_pll minisoc_pll_mock.sv] \
+    $pll_stub_file \
     [file join $rtl_dir minisoc_mem minisoc_memory.sv] \
     [file join $rtl_dir minisoc_top.sv]]
 
@@ -71,22 +72,23 @@ current_design minisoc_top
 link
 
 # The PLL RTL is a simulation model, not a physical PLL implementation.
-# Preserve its interface as a black box; its area and power are excluded.
+# Synthesis reads an empty black-box stub instead of the simulation model.
 set pll_design [get_designs minisoc_pll_mock]
 if {[sizeof_collection $pll_design] != 1} {
     error "Esperado exatamente um design minisoc_pll_mock apos elaboracao."
 }
 if {[catch {
-    set_attribute $pll_design is_black_box true
+    set_dont_touch $pll_design
 } black_box_error]} {
-    puts stderr "ERRO: nao foi possivel marcar minisoc_pll_mock como black box: $black_box_error"
+    puts stderr "ERRO: nao foi possivel preservar o stub do PLL: $black_box_error"
     exit 1
 }
-set pll_is_black_box [get_attribute $pll_design is_black_box]
-if {![string is boolean -strict $pll_is_black_box] || !$pll_is_black_box} {
-    puts stderr "ERRO: Design Compiler nao confirmou minisoc_pll_mock como black box."
+set pll_instances [get_cells -hierarchical -filter "ref_name == minisoc_pll_mock"]
+if {[sizeof_collection $pll_instances] != 1} {
+    puts stderr "ERRO: nao foi encontrada exatamente uma instancia black box do PLL."
     exit 1
 }
+set_dont_touch $pll_instances
 link
 
 # ------------------------------------------------------------
@@ -185,6 +187,6 @@ puts "SINTESE CONCLUIDA"
 puts "=================================================="
 puts "Relatorios: $report_dir"
 puts "Netlist: [file join $script_dir minisoc_top_netlist.v]"
-puts "PLL marcada como black box; memoria sintetizada do RTL."
+puts "PLL usa stub black box de sintese; memoria sintetizada do RTL."
 puts "Power usa estimativa vectorless; constraints sao provisionais."
 puts "=================================================="
